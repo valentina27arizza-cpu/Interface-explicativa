@@ -28,20 +28,26 @@
             background-color: whitesmoke;
             height: 200;
         }
-        .btn-personal {
-  background-color: rgb(242, 154, 96);
-  border-color:beige;
-  color: #ffffff;
-  text-align: left;
-  font-family: 'Montserrat', sans-serif;
-}
 
-.btn-personal:hover,
-.btn-personal:focus {
-  background-color: rgb(242, 154, 96);
-  border-color:beige;
-  color: #ffffff;
-}
+        .btn-personal {
+            background-color: rgb(242, 154, 96);
+            border-color: beige;
+            color: #ffffff;
+            text-align: left;
+            font-family: 'Montserrat', sans-serif;
+        }
+
+        .btn-personal:hover,
+        .btn-personal:focus {
+            background-color: rgb(242, 154, 96);
+            border-color: beige;
+            color: #ffffff;
+        }
+
+        .btn-personal.activo {
+            background-color: rgb(242, 154, 96);
+            border-color: rgb(242, 154, 96);
+        }
     </style>
 </head>
 
@@ -57,25 +63,25 @@
             <div class="col-3 col-sm-3 col-md-3 col-lg-3 col-xl-3 col-xxl-3 caja2">
                 <!--ACA COMIENZA MI BOTONERA-->
                 <div class="btn-group-vertical" role="group" aria-label="Vertical button group">
-                    <button type="button" class="btn btn-personal">Manual de marca</button>
-                    <button type="button" class="btn btn-personal">Brief</button>
-                    <button type="button" class="btn btn-personal">Diseño de personaje</button>
-                    <button type="button" class="btn btn-personal">Mapa de navegación portafolio web</button>
+                    <button type="button" class="btn btn-personal activo"
+                        data-pdf="pdfs/manualdemarcapersonal.pdf">Manual de
+                        marca</button>
+                    <button type="button" class="btn btn-personal" data-pdf="pdfs/briefportafolioweb.pdf">Brief</button>
+                    <button type="button" class="btn btn-personal" data-pdf="pdfs/disenodepersonaje.pdf">Diseño de
+                        personaje</button>
+                    <button type="button" class="btn btn-personal" data-pdf="pdfs/mapadenavegacionweb.pdf">Mapa de
+                        navegación portafolio web</button>
                 </div>
             </div>
             <div class="col-9 col-sm-9 col-md-9 col-lg-9 col-xl-9 col-xxl-9 caja3">
                 <!--ACA VA MANUAL DE MARCA-->
-                <iframe src="pdfs/manualdemarcapersonal.pdf" width="100%" height="600px" style="border: none;"
-                    loading="lazy">
+                <iframe id="visor" src="pdfs/manualdemarcapersonal.pdf" width="100%" height="600px" style="border:">
                 </iframe>
-                <iframe src="pdfs/Briefdediseñoportafolio web.docx.pdf" width="100%" height="600px" style="border: none;"
-                    loading="lazy">
+                <iframe id="visor" src="pdfs/briefportafolioweb.pdf" width="100%" height="600px" style="border: none;">
                 </iframe>
-                <iframe src="pdfs/Diseñodepersonaje.pdf" width="100%" height="600px" style="border: none;"
-                    loading="lazy">
+                <iframe id="visor" src="pdfs/disenodepersonaje.pdf" width="100%" height="600px" style="border: none;">
                 </iframe>
-                <iframe src="pdfs/Mapadenavegaciónweb.pdf" width="100%" height="600px" style="border: none;"
-                    loading="lazy">
+                <iframe id="visor" src="pdfs/mapadenavegacionweb.pdf" width="100%" height="600px" style="border: none;">
                 </iframe>
             </div>
             <div class="row">
@@ -87,6 +93,19 @@
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"
             integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu"
             crossorigin="anonymous"></script>
+        <script>
+            const visor = document.getElementById('visor');
+            const botones = document.querySelectorAll('.btn-personal');
+
+            botones.forEach(function (boton) {
+                boton.addEventListener('click', function () {
+                    visor.src = boton.dataset.pdf;
+
+                    botones.forEach(function (b) { b.classList.remove('activo'); });
+                    boton.classList.add('activo');
+                });
+            });
+        </script>
 </body>
 
 </html>
