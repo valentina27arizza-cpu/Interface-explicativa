@@ -338,59 +338,90 @@
     bloques.forEach(function (b) { observador.observe(b); });
 
     // ===== PDFs en celular: se dibujan todas las páginas =====
-    const esCelular = window.matchMedia('(max-width: 767.98px)').matches;
+const esCelular = window.matchMedia('(max-width: 767.98px)').matches;
+const rutaPdfJs = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/';
+const mensajeError = '<p class="pdf-cargando">No se pudo cargar la vista previa. Usa el enlace de abajo.</p>';
 
-    function cargarPdfJs(alTerminar) {
-        const s = document.createElement('script');
-        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
-        s.onload = function () {
-            pdfjsLib.GlobalWorkerOptions.workerSrc =
-                'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-            alTerminar();
-        };
-        document.head.appendChild(s);
-    }
+function cargarPdfJs(alTerminar, alFallar) {
+    const s = document.createElement('script');
+    s.src = rutaPdfJs + 'pdf.min.js';
+    s.onload = function () {
+        if (!window.pdfjsLib) { alFallar(); return; }
+        pdfjsLib.GlobalWorkerOptions.workerSrc = rutaPdfJs + 'pdf.worker.min.js';
+        alTerminar();
+    };
+    s.onerror = alFallar;
+    document.head.appendChild(s);
+}
 
-    async function dibujarPdf(bloque) {
-        const contenedor = bloque.querySelector('.pdf-movil');
-        contenedor.innerHTML = '<p class="pdf-cargando">Cargando documento...</p>';
+function canvasABlob(canvas) {
+    return new Promise(function (resolve) {
+        canvas.toBlob(resolve, 'image/jpeg', 0.88);
+    });
+}
 
-        try {
-            const pdf = await pdfjsLib.getDocument(bloque.dataset.pdf).promise;
-            contenedor.innerHTML = '';
-            contenedor.style.minHeight = '0';
+async function dibujarPdf(bloque) {
+    const contenedor = bloque.querySelector('.pdf-movil');
 
-            const ancho = contenedor.clientWidth;
-            const nitidez = Math.min(window.devicePixelRatio || 1, 2);
+    try {
+        const pdf = await pdfjsLib.getDocument(bloque.dataset.pdf).promise;
+        const ancho = contenedor.clientWidth;
+        const nitidez = Math.min(window.devicePixelRatio || 1, 2);
 
-            for (let i = 1; i <= pdf.numPages; i++) {
-                const pagina = await pdf.getPage(i);
-                const base = pagina.getViewport({ scale: 1 });
-                const vista = pagina.getViewport({ scale: (ancho / base.width) * nitidez });
+        for (let i = 1; i <= pdf.numPages; i++) {
+            const pagina = await pdf.getPage(i);
+            const base = pagina.getViewport({ scale: 1 });
+            const vista = pagina.getViewport({ scale: (ancho / base.width) * nitidez });
 
-                const canvas = document.createElement('canvas');
-                canvas.className = 'pdf-pagina';
-                canvas.width = vista.width;
-                canvas.height = vista.height;
-                contenedor.appendChild(canvas);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.floor(vista.width);
+            canvas.height = Math.floor(vista.height);
 
-                await pagina.render({
-                    canvasContext: canvas.getContext('2d'),
-                    viewport: vista
-                }).promise;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            await pagina.render({ canvasContext: ctx, viewport: vista }).promise;
+
+            const blob = await canvasABlob(canvas);
+            canvas.width = 0;
+            canvas.height = 0;
+
+            // Al llegar la primera página, quitamos el "Cargando..."
+            if (i === 1) {
+                contenedor.innerHTML = '';
+                contenedor.style.minHeight = '0';
             }
-        } catch (error) {
-            contenedor.innerHTML = '<p class="pdf-cargando">No se pudo cargar. Usa el enlace de abajo.</p>';
-        }
-    }
 
-    if (esCelular) {
-        cargarPdfJs(async function () {
+            const img = document.createElement('img');
+            img.className = 'pdf-pagina';
+            img.alt = 'Página ' + i;
+            img.src = URL.createObjectURL(blob);
+            contenedor.appendChild(img);
+        }
+    } catch (error) {
+        contenedor.innerHTML = mensajeError;
+    }
+}
+
+if (esCelular) {
+    const contenedores = document.querySelectorAll('.pdf-movil');
+
+    contenedores.forEach(function (c) {
+        c.innerHTML = '<p class="pdf-cargando">Cargando documento...</p>';
+    });
+
+    cargarPdfJs(
+        async function () {
             for (const bloque of bloques) {
                 await dibujarPdf(bloque);
             }
-        });
-    }
+        },
+        function () {
+            contenedores.forEach(function (c) { c.innerHTML = mensajeError; });
+        }
+    );
+}
 </script>
 </body>
 
